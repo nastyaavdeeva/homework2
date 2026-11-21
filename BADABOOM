@@ -1,0 +1,167 @@
+#include <stdio.h>  
+typedef struct {     
+    int id;          
+    int score;       
+} Result;       
+
+static int load(const char *path, Result data[], int *size) {
+
+    FILE *f = fopen(path, "r");   
+    if (!f) return 0;             
+    int n = 0;                    
+
+    for (;;) {                    
+
+        int id, score;            
+        int r = fscanf(f, "%d %d", &id, &score);
+        
+        if (r == EOF) break;      
+        if (r != 2) {             
+            fclose(f);            
+            return 0;
+        }
+
+        if (id < 1 || id > 9999) { fclose(f); return 0; }
+        if (score < 0 || score > 100) { fclose(f); return 0; 
+        if (n >= 100) { fclose(f); return 0; }
+        for (int i = 0; i < n; i++)
+            if (data[i].id == id) { fclose(f); return 0; }
+        data[n].id = id;          
+        data[n].score = score;    
+        n++;                   
+    }
+
+    fclose(f);                   
+    *size = n;                
+    return 1;
+}
+
+/* ---------- Команда 1: показать все записи ---------- */
+static void show(const Result data[], int size) {
+    if (size == 0) { printf("No data\n"); return; }
+    for (int i = 0; i < size; i++)                    
+        printf("%d %d\n", data[i].id, data[i].score); 
+}
+
+/* ---------- Команда 2: статистика ---------- */
+static void statistics(const Result data[], int size) {
+    if (size == 0) { printf("No data\n"); return; }
+    long sum = 0;   
+    int passed = 0; 
+    int minIdx = 0; 
+    int maxIdx = 0; 
+    for (int i = 0; i < size; i++) {                 
+        sum += data[i].score;                         
+        if (data[i].score >= 60) passed++;
+        if (data[i].score < data[minIdx].score) minIdx = i;
+        if (data[i].score > data[maxIdx].score) maxIdx = i;
+    }
+
+    printf("Count: %d\n", size);                      
+    printf("Average: %.2f\n", (double)sum / size);
+    printf("Passed (>=60): %d\n", passed);            
+    printf("Min: %d %d\n", data[minIdx].id, data[minIdx].score); 
+    printf("Max: %d %d\n", data[maxIdx].id, data[maxIdx].score);
+}
+
+/* ---------- Команда 3: поиск по id ---------- */
+
+static int find(const Result data[], int size) {
+    int id;                                  
+    printf("Enter id: ");
+    if (scanf("%d", &id) != 1) return 0;
+    for (int i = 0; i < size; i++) {         
+        if (data[i].id == id) {              
+            printf("Found: %d %d\n", data[i].id, data[i].score);
+            return 1;                       
+        }
+    }
+
+    printf("Not found\n");                   
+    return 1;                               
+}
+
+/* ---------- Команда 4: индивидуальный вариант 2 ---------- */
+/* Вариант 2: строгий порог — вывести записи со score СТРОГО больше 80.
+   Исходный массив не меняется (const), порядок сохраняется (идём по i возрастанию) */
+static void individual(const Result data[], int size) {
+    if (size == 0) { printf("No data\n"); return; }
+
+    int printed = 0;                         
+
+    for (int i = 0; i < size; i++) {         
+        if (data[i].score > 80) {            
+            printf("%d %d\n", data[i].id, data[i].score);
+            printed = 1;                     
+        }
+    }
+
+    if (!printed) printf("No matches\n");
+    
+
+/* ---------- Команда 5: сохранение ---------- */
+/* Возвращает 1 при успехе, 0 при любой ошибке (открытие/запись/закрытие) */
+static int save(const char *path, const Result data[], int size) {
+
+    FILE *f = fopen(path, "w");   
+    if (!f) return 0;             
+    for (int i = 0; i < size; i++) {          
+        if (fprintf(f, "%d %d\n", data[i].id, data[i].score) < 0) {
+            fclose(f);                       
+            return 0;                        
+        }
+    }
+
+    if (fclose(f) != 0) return 0
+
+    return 1;                                
+}
+int main(void) {                 
+    Result data[100];             
+    int size = 0;                 
+
+    if (!load("results.txt", data, &size)) {
+        printf("Load error\n");   
+        return 1;                
+    }
+
+    for (;;) {
+
+
+printf("\n1-Show 2-Stats 3-Find 4-Variant 5-Save 0-Exit\n> ");
+        int cmd;                  
+        if (scanf("%d", &cmd) != 1) {
+            printf("Input error\n");  
+            return 1;                 
+        }
+
+        if (cmd == 0) break;      
+        switch (cmd) {            
+            case 1: show(data, size); break;
+            case 2: statistics(data, size); break
+            case 3:
+                if (!find(data, size)) {          
+                    printf("Input error\n");      
+                    return 1;                     
+                }
+                break;             
+            case 4: individual(data, size); break;
+            /* вариант 2: score > 80; при size==0 внутри No data */
+            case 5:
+                if (!save("report.txt", data, size)) {
+                    printf("Save error\n");       
+                    return 1;                     
+                }
+                printf("Saved\n");                
+                break;
+
+            default:
+                printf("Unknown command\n");
+                break;                            
+        }
+    }
+
+    return 0;                 
+}
+
+
